@@ -56,6 +56,14 @@ footer{padding:4rem 1.25rem 8rem}
 .player button{width:48px;min-height:48px;margin:0;padding:0}
 .player input{width:6rem;accent-color:var(--gold)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+
+/* ===== SCROLL INDICATOR ===== */
+.scroll-hint{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:10;display:flex;flex-direction:column;align-items:center;gap:.4rem;opacity:0;pointer-events:none;transition:opacity .6s ease}
+.scroll-hint.show{opacity:1}
+.scroll-hint span{font-size:.75rem;color:var(--gold);letter-spacing:.1em;text-transform:uppercase;font-weight:500}
+.scroll-hint svg{width:28px;height:28px;stroke:var(--gold);animation:bounce 1.8s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.scroll-hint svg{animation:none}}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
@@ -190,6 +198,7 @@ canvas.pheart{position:static;display:block;flex:none;width:min(85%,280px);heigh
       <button data-a="yes" aria-pressed="false">❤️ Yes, let’s write it</button>
       <button data-a="love" aria-pressed="false">🥰 I’d Love To</button>
       <button data-a="time" aria-pressed="false">🤍 I Need Some Time</button>
+      <button data-a="friendship" aria-pressed="false">🤍 Just Friends, Always</button>
     </div>
     <p style="margin-top:1.5rem">Whatever your answer,<br>I’ll always respect your feelings.<br>Thank you for reading this.<br>Happy New Year ❤️</p>
     <div id="reply" class="glass" style="margin:2rem auto 0" aria-live="polite" hidden>
@@ -207,6 +216,14 @@ canvas.pheart{position:static;display:block;flex:none;width:min(85%,280px);heigh
   <button id="next" aria-label="Next song">⏭</button>
   <input id="vol" type="range" min="0" max="1" step=".05" value=".7" aria-label="Volume">
   <button id="hide" aria-label="Hide or show player">✕</button>
+</div>
+
+<!-- Scroll down indicator -->
+<div class="scroll-hint" id="scrollHint" aria-hidden="true">
+  <span>Scroll to continue</span>
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="6 9 12 15 18 9"></polyline>
+  </svg>
 </div>
 
 <script>
@@ -283,11 +300,25 @@ function midnight(){
   $("wait").hidden = true; $("story").hidden = false;
   document.body.classList.add("party");
   scrollTo(0,0); celebrate();
+
+  // Show scroll hint after celebration
+  setTimeout(() => $("scrollHint").classList.add("show"), 2200);
+
+  // Smooth slide down to memories after a brief celebration moment
+  setTimeout(() => {
+    $("memories").scrollIntoView({behavior: "smooth", block: "start"});
+    hideScrollHint();
+  }, 3000);
+
   let touched = false;
-  ["touchstart","wheel","keydown"].forEach(ev => addEventListener(ev, () => touched = true, {once:true}));
-  setTimeout(() => { if(!touched) $("memories").scrollIntoView(); }, 6000);
+  ["touchstart","wheel","keydown"].forEach(ev => addEventListener(ev, () => { touched = true; hideScrollHint(); }, {once:true}));
+  setTimeout(() => { if(!touched) $("proposal").scrollIntoView({behavior: "smooth"}); }, 8000);
   document.querySelectorAll(".reveal").forEach(el => seen.observe(el));
   seen.observe($("letter")); seen.observe($("proposal").firstElementChild);
+}
+
+function hideScrollHint(){
+  $("scrollHint").classList.remove("show");
 }
 
 /* ========== SCROLL ANIMATIONS + TYPEWRITER ========== */
@@ -319,18 +350,20 @@ function typeLetter(box){
 const MESSAGES = {
   yes:  "Hi Rehan ❤️\n\nHappy New Year!\n\nYes... let's write that new chapter together. 😊📖❤️",
   love: "Happy New Year ❤️\n\nI read till the very end... and I'd love to be a little more than friends. 🥰",
-  time: "Happy New Year ❤️\n\nThank you for sharing what's in your heart.\n\nI need a little time to think. Can we talk soon? 😊"
+  time: "Happy New Year ❤️\n\nThank you for sharing what's in your heart.\n\nI need a little time to think. Can we talk soon? 😊",
+  friendship: "Happy New Year ❤️\n\nYou mean so much to me as a friend.\n\nI'd love to keep our friendship exactly as it is — precious and true. 🤍"
 };
 $("answers").onclick = e => {
   const b = e.target.closest("button"); if(!b) return;
   const a = b.dataset.a;
   [...$("answers").children].forEach(x => x.setAttribute("aria-pressed", x===b));
-  $("thanks").textContent = a === "time"
-    ? "Take all the time you need. 🤍"
+  const gentle = a === "time" || a === "friendship";
+  $("thanks").textContent = gentle
+    ? "I'll always cherish what we have. 🤍"
     : "You just made this New Year the happiest one of my life. Thank you. ❤️";
   $("wa").href = `https://wa.me/${PHONE}?text=${encodeURIComponent(MESSAGES[a])}`;
   $("reply").hidden = false;
-  if(a === "time") bits = []; else celebrate(true);
+  if(gentle) bits = []; else celebrate(true);
   setTimeout(() => $("reply").scrollIntoView({block:"center"}), 300);
 };
 
